@@ -2,62 +2,104 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Музыка</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      min-height: 100vh; min-height: 100dvh; margin: 0;
-      display: grid; place-items: center;
-      background: radial-gradient(ellipse at top, #32223e, #0d0d12 70%);
-      color: white; font: 16px Arial, sans-serif; text-align: center;
+    html, body { margin: 0; min-height: 100%; background: #120b0b; }
+    body { font-family: Arial, sans-serif; }
+    .play-button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 4vh, 36px);
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      border: 0;
+      border-radius: 0;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at 50% 35%, #ee342e, #a4070c 65%, #650207);
+      color: white;
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
-    main { width: min(90%, 360px); padding: 24px; }
-    h1 { margin: 0 0 32px; font-size: 32px; }
-    button {
-      width: 116px; height: 116px; border: 0; border-radius: 50%;
-      background: #fff; color: #141018; font-size: 40px;
-      cursor: pointer; box-shadow: 0 0 50px #be90ff45;
+    .play-button:active { filter: brightness(.85); }
+    .play-button:focus-visible { outline: 5px solid #fff; outline-offset: -10px; }
+    .symbol {
+      display: grid;
+      place-items: center;
+      width: min(75vw, 54vh, 470px);
+      aspect-ratio: 1;
+      border: clamp(4px, 1vw, 9px) solid #fff;
+      border-radius: 50%;
+      background: #ffffff16;
+      box-shadow: 0 15px 50px #54000380;
     }
-    #status { color: #cac3d0; margin: 24px 0; }
-    audio { width: 100%; }
+    .triangle {
+      width: 38%;
+      aspect-ratio: 1 / 1.14;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+      margin-left: 7%;
+    }
+    .pause {
+      display: none;
+      width: 34%;
+      height: 39%;
+      border-left: 0;
+      border-right: 0;
+      background: linear-gradient(to right, #fff 0 35%, transparent 35% 65%, #fff 65% 100%);
+    }
+    .playing .triangle { display: none; }
+    .playing .pause { display: block; }
+    .label { font-size: clamp(27px, 8vw, 64px); font-weight: 900; letter-spacing: .04em; }
+    .error { display: none; font-size: 16px; }
+    .has-error .error { display: block; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Музыка</h1>
-    <button id="play" aria-label="Воспроизвести">▶</button>
-    <p id="status" role="status">Нажми, чтобы включить трек</p>
-    <audio id="track" src="track.mp3" preload="metadata" controls></audio>
-  </main>
+  <button class="play-button" id="play" type="button" aria-label="Включить трек">
+    <span class="symbol" aria-hidden="true">
+      <span class="triangle"></span>
+      <span class="pause"></span>
+    </span>
+    <span class="label" id="label">ВКЛЮЧИТЬ</span>
+    <span class="error" id="error" role="status">Не удалось загрузить track.mp3</span>
+  </button>
+  <audio id="track" src="track.mp3" preload="metadata" hidden></audio>
   <script>
     const audio = document.getElementById('track');
     const button = document.getElementById('play');
-    const status = document.getElementById('status');
+    const label = document.getElementById('label');
 
     function update() {
-      button.textContent = audio.paused ? '▶' : 'Ⅱ';
-      button.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Пауза');
-      status.textContent = audio.error ? 'Не удалось загрузить track.mp3'
-        : audio.paused ? 'Нажми, чтобы включить трек' : 'Трек играет';
+      const playing = !audio.paused && !audio.ended;
+      button.classList.toggle('playing', playing);
+      label.textContent = playing ? 'ПАУЗА' : 'ВКЛЮЧИТЬ';
+      button.setAttribute('aria-label', playing ? 'Поставить на паузу' : 'Включить трек');
+      button.classList.toggle('has-error', Boolean(audio.error));
     }
 
-    async function playTrack() {
+    async function start() {
+      audio.muted = false;
+      audio.volume = 1;
       try { await audio.play(); }
       catch (error) { update(); }
     }
 
     button.addEventListener('click', () => {
-      if (audio.paused) playTrack();
+      if (audio.paused || audio.ended) start();
       else audio.pause();
     });
 
-    ['play', 'pause', 'ended', 'error'].forEach(event => {
-      audio.addEventListener(event, update);
-    });
+    ['play', 'pause', 'ended', 'error'].forEach(event => audio.addEventListener(event, update));
 
-    // Попытка автоматического запуска после открытия страницы.
-    playTrack();
+    // Попытка автоматического запуска; если браузер не разрешает, нажмите кнопку.
+    start();
   </script>
 </body>
 </html>
