@@ -50,8 +50,6 @@
       display: none;
       width: 34%;
       height: 39%;
-      border-left: 0;
-      border-right: 0;
       background: linear-gradient(to right, #fff 0 35%, transparent 35% 65%, #fff 65% 100%);
     }
     .playing .triangle { display: none; }
@@ -68,38 +66,64 @@
       <span class="pause"></span>
     </span>
     <span class="label" id="label">ВКЛЮЧИТЬ</span>
-    <span class="error" id="error" role="status">Не удалось загрузить track.mp3</span>
+    <span class="error" id="error" role="status"></span>
   </button>
-  <audio id="track" src="track.mp3" preload="metadata" hidden></audio>
+  <audio id="track" preload="metadata" hidden></audio>
   <script>
     const audio = document.getElementById('track');
     const button = document.getElementById('play');
     const label = document.getElementById('label');
+    const error = document.getElementById('error');
+
+    // Без параметра открываем первый трек (старая NFC-метка продолжит работать).
+    const trackNumber = new URLSearchParams(location.search).get('track') ?? '1';
+    const valid = /^(?:[1-9]|10)$/.test(trackNumber);
+    const filename = valid ? (trackNumber === '1' ? 'track.mp3' : 'track' + trackNumber + '.mp3') : '';
+    let failure = valid ? '' : 'Номер трека должен быть от 1 до 10.';
 
     function update() {
-      const playing = !audio.paused && !audio.ended;
+      const playing = valid && !audio.paused && !audio.ended;
       button.classList.toggle('playing', playing);
       label.textContent = playing ? 'ПАУЗА' : 'ВКЛЮЧИТЬ';
       button.setAttribute('aria-label', playing ? 'Поставить на паузу' : 'Включить трек');
-      button.classList.toggle('has-error', Boolean(audio.error));
+      error.textContent = failure;
+      button.classList.toggle('has-error', Boolean(failure));
     }
 
     async function start() {
+      if (!valid) return;
       audio.muted = false;
       audio.volume = 1;
-      try { await audio.play(); }
-      catch (error) { update(); }
+      try {
+        await audio.play();
+        failure = '';
+      } catch (err) {
+        if (audio.error) failure = 'Не удалось загрузить ' + filename;
+        else if (err.name !== 'NotAllowedError' && err.name !== 'AbortError') {
+          failure = 'Не удалось воспроизвести трек. Попробуйте ещё раз.';
+        }
+      }
+      update();
     }
 
     button.addEventListener('click', () => {
+      if (!valid) return;
       if (audio.paused || audio.ended) start();
       else audio.pause();
     });
 
-    ['play', 'pause', 'ended', 'error'].forEach(event => audio.addEventListener(event, update));
+    ['play', 'pause', 'ended'].forEach(event => audio.addEventListener(event, update));
+    audio.addEventListener('error', () => {
+      failure = 'Не удалось загрузить ' + filename;
+      update();
+    });
 
-    // Попытка автоматического запуска; если браузер не разрешает, нажмите кнопку.
-    start();
+    update();
+    if (valid) {
+      audio.src = filename;
+      // Автозапуск, если браузер разрешает; иначе — одно касание экрана.
+      start();
+    }
   </script>
 </body>
 </html>
