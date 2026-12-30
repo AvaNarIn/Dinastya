@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Музыка</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; min-height: 100dvh; margin: 0;
+      display: grid; place-items: center;
+      background: radial-gradient(ellipse at top, #32223e, #0d0d12 70%);
+      color: white; font: 16px Arial, sans-serif; text-align: center;
+    }
+    main { width: min(90%, 360px); padding: 24px; }
+    h1 { margin: 0 0 32px; font-size: 32px; }
+    button {
+      width: 116px; height: 116px; border: 0; border-radius: 50%;
+      background: #fff; color: #141018; font-size: 40px;
+      cursor: pointer; box-shadow: 0 0 50px #be90ff45;
+    }
+    #status { color: #cac3d0; margin: 24px 0; }
+    audio { width: 100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Музыка</h1>
+    <button id="play" aria-label="Воспроизвести">▶</button>
+    <p id="status" role="status">Нажми, чтобы включить трек</p>
+    <audio id="track" src="track.mp3" preload="metadata" controls></audio>
+  </main>
+  <script>
+    const audio = document.getElementById('track');
+    const button = document.getElementById('play');
+    const status = document.getElementById('status');
+
+    function update() {
+      button.textContent = audio.paused ? '▶' : 'Ⅱ';
+      button.setAttribute('aria-label', audio.paused ? 'Воспроизвести' : 'Пауза');
+      status.textContent = audio.error ? 'Не удалось загрузить track.mp3'
+        : audio.paused ? 'Нажми, чтобы включить трек' : 'Трек играет';
+    }
+
+    async function playTrack() {
+      try { await audio.play(); }
+      catch (error) { update(); }
+    }
+
+    button.addEventListener('click', () => {
+      if (audio.paused) playTrack();
+      else audio.pause();
+    });
+
+    ['play', 'pause', 'ended', 'error'].forEach(event => {
+      audio.addEventListener(event, update);
+    });
+
+    // Попытка автоматического запуска после открытия страницы.
+    playTrack();
+  </script>
+</body>
+</html>
